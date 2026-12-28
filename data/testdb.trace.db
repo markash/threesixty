@@ -1,0 +1,6 @@
+2024-07-15 22:15:05.931549+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ROLE" not found (this database is empty); SQL statement:
+select r1_0.id from role r1_0 where r1_0.id=? [42104-224]
+2024-07-15 22:15:53.607952+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ROLE" not found (this database is empty); SQL statement:
+select r1_0.id from role r1_0 where r1_0.id=? [42104-224]

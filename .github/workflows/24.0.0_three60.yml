@@ -15,7 +15,7 @@ jobs:
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
 
-      - name: Set up Java version
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           java-version: '21'
@@ -37,61 +37,33 @@ jobs:
 
       - name: Build and analyze
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=ThreeSixty -Pcoverage
 
       - name: Package
-        run: mvn install -Pproduction
+        run: mvn install -DskipTests
 
-      - name: Upload web interface artifact
+      - name: Upload API artifact
         uses: actions/upload-artifact@v4
         with:
-          name: web
-          path: '${{ github.workspace }}/Web/target/*.jar'
+          name: api
+          path: '${{ github.workspace }}/api/target/api.jar'
 
-      - name: Upload assessment service artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: assessment
-          path: '${{ github.workspace }}/Assessment/target/*.jar'
-
-  webDeploy:
+  deploy:
     runs-on: ubuntu-latest
     needs: build
     environment:
       name: 'Production'
-      url: ${{ steps.deploy-web-to-webapp.outputs.webapp-url }}
-      
-    steps:
-      - name: Download web artifact from build job
-        uses: actions/download-artifact@v4
-        with:
-          name: web
-      
-      - name: Deploy web to Azure Web App
-        id: deploy-web-to-webapp
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: 'Three60'
-          slot-name: 'Production'
-          package: '*.jar'
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_D5036CB1F23B458EB3B817F3A4AB50AB }}
-
-  assessmentDeploy:
-    runs-on: ubuntu-latest
-    needs: build
-    environment:
-      name: 'Production'
-      url: ${{ steps.deploy-assessment-to-webapp.outputs.webapp-url }}
+      url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
     permissions:
-      id-token: write #This is required for requesting the JWT
+      id-token: write
 
     steps:
-      - name: Download assessment artifact from build job
+      - name: Download API artifact
         uses: actions/download-artifact@v4
         with:
-          name: assessment
+          name: api
 
       - name: Login to Azure
         uses: azure/login@v2
@@ -100,10 +72,10 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_1F2F12E8B92F4C1B8C42F719F7FC9BB1 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_86112509979E4988BB293CD21C125435 }}
 
-      - name: Deploy assessment artifact to Azure Web App
-        id: deploy-assessment-to-webapp
+      - name: Deploy to Azure Web App
+        id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'Three60-Assessment'
+          app-name: 'Three60'
           slot-name: 'Production'
-          package: '*.jar'
+          package: 'api.jar'

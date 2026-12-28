@@ -18,9 +18,7 @@
 	<description>360 review</description>
 
 	<modules>
-		<module>Country</module>
-		<module>Web</module>
-		<module>Assessment</module>
+		<module>api</module>
 	</modules>
 
 	<properties>
@@ -48,6 +46,7 @@
 		<intellij.coverage.agent.version>1.0.746</intellij.coverage.agent.version>
 		<intellij.agent.options>${project.basedir}/.qodana/code-coverage/output.ic,true,true,true,false</intellij.agent.options>
 
+		<maven.surefire.version>3.2.5</maven.surefire.version>
 		<sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 	</properties>
 
@@ -58,6 +57,11 @@
 					<groupId>org.sonarsource.scanner.maven</groupId>
 					<artifactId>sonar-maven-plugin</artifactId>
 					<version>4.0.0.4121</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-surefire-plugin</artifactId>
+					<version>${maven.surefire.version}</version>
 				</plugin>
 			</plugins>
 		</pluginManagement>
@@ -91,6 +95,9 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.2.5</version>
+				<configuration>
+					<argLine>-XX:+EnableDynamicAgentLoading</argLine>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

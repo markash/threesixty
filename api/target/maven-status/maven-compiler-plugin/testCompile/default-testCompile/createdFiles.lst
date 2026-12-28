@@ -1,0 +1,6 @@
+com\github\markash\threesixty\assessment\model\ApplicationTests.class
+com\github\markash\threesixty\assessment\model\ActivityApiTests.class
+com\github\markash\threesixty\security\OidcSecurityTest$DefaultCurrentUserProvider.class
+com\github\markash\threesixty\security\OidcSecurityTest.class
+com\github\markash\threesixty\assessment\model\ActivityJpaTests.class
+com\github\markash\threesixty\assessment\model\TimelineJpaTests.class
