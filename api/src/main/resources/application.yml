@@ -51,7 +51,7 @@ spring:
         provider:
           azure:
             issuer-uri: ${OID_ISSUER_URI}
-            user-name-attribute: name
+            user-name-attribute: sub
 
 server:
   port: 8080
