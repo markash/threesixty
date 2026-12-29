@@ -30,9 +30,11 @@ public class SecurityConfig {
         // Cookie-based CSRF token readable by Angular's HttpClientXsrfModule.
         // CsrfTokenRequestAttributeHandler skips the XOR masking so Angular can read
         // the raw XSRF-TOKEN cookie value and echo it in X-XSRF-TOKEN.
+        var csrfTokenRequestHandler = new CsrfTokenRequestAttributeHandler();
+        csrfTokenRequestHandler.setCsrfRequestAttributeName(null);
         http.csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                .csrfTokenRequestHandler(csrfTokenRequestHandler)
                 .ignoringRequestMatchers("/back-channel-logout"));
 
         http.authorizeHttpRequests(auth -> auth
