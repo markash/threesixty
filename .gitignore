@@ -79,3 +79,5 @@ Assessment/target/
 # Node
 #############################################################
 node_modules/
+/api/target/
+/.fleet/run.json
