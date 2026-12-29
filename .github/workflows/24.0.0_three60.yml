@@ -50,32 +50,32 @@ jobs:
           name: api
           path: '${{ github.workspace }}/api/target/api.jar'
 
-  deploy:
-    runs-on: ubuntu-latest
-    needs: build
-    environment:
-      name: 'Production'
-      url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
-    permissions:
-      id-token: write
-
-    steps:
-      - name: Download API artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: api
-
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_5368D1DF3B554FB0A3FA4F75145BC02A }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_1F2F12E8B92F4C1B8C42F719F7FC9BB1 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_86112509979E4988BB293CD21C125435 }}
-
-      - name: Deploy to Azure Web App
-        id: deploy-to-webapp
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: 'Three60'
-          slot-name: 'Production'
-          package: 'api.jar'
+#  deploy:
+#    runs-on: ubuntu-latest
+#    needs: build
+#    environment:
+#      name: 'Production'
+#      url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
+#    permissions:
+#      id-token: write
+#
+#    steps:
+#      - name: Download API artifact
+#        uses: actions/download-artifact@v4
+#        with:
+#          name: api
+#
+#      - name: Login to Azure
+#        uses: azure/login@v2
+#        with:
+#          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_5368D1DF3B554FB0A3FA4F75145BC02A }}
+#          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_1F2F12E8B92F4C1B8C42F719F7FC9BB1 }}
+#          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_86112509979E4988BB293CD21C125435 }}
+#
+#      - name: Deploy to Azure Web App
+#        id: deploy-to-webapp
+#        uses: azure/webapps-deploy@v3
+#        with:
+#          app-name: 'Three60'
+#          slot-name: 'Production'
+#          package: 'api.jar'

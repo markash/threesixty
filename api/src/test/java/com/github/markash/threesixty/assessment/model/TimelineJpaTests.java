@@ -4,12 +4,14 @@ import com.github.markash.threesixty.assessment.config.PersistenceConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.Optional;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
@@ -26,6 +28,23 @@ class TimelineJpaTests {
 
     @Autowired
     private TimelineRepository timelineRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Test
+    @Sql("timeline_create_01.sql")
+    void whenInitializedByDbUnit_thenMergeTimelines() {
+
+        Timeline testTimeline = timelineRepository.findByName("Test Timeline");
+        Timeline otherTimeline = timelineRepository.findByName("Other Timeline");
+        testTimeline.merge(otherTimeline);
+
+        assertThat(testTimeline.getName()).isEqualTo(otherTimeline.getName());
+        assertThat(testTimeline.getStart()).isEqualTo(LocalDate.of(2024, Month.MAY, 1));
+        assertThat(testTimeline.getEnd()).isEqualTo(LocalDate.of(2024, Month.JUNE, 30));
+        assertThat(testTimeline.getActivities().size()).isEqualTo(2);
+    }
 
     @Test
     @Sql("timeline_create_01.sql")
@@ -54,6 +73,7 @@ class TimelineJpaTests {
         assertThat(timeline.getEnd()).isEqualTo(LocalDate.parse("2024-06-24"));
 
         Timeline x = timelineRepository.save(timeline);
+        entityManager.flush();
 
         timeline = timelineRepository.findByName("Test Timeline");
         assertThat(timeline.getId()).isNotNull();
@@ -65,7 +85,6 @@ class TimelineJpaTests {
         assertThat(timeline.getCreatedDate()).isEqualTo(Optional.of(LocalDateTime.parse("2024-05-31T00:00")));
         assertThat(timeline.getLastModifiedDate()).isPresent();
 
-        //TODO Resolve the activities that are not persisted
         assertThat(timeline.getActivities().size()).isEqualTo(3);
     }
 }

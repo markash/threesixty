@@ -92,12 +92,27 @@ public class Timeline extends AbstractPersistable<Long> {
         adjustEnd(activity.getTimelineDates());
     }
 
+    /**
+     * Merge two timelines into a single timeline, where the start is the lesser of both start dates, and the end date
+     * is the greater of the end dates.
+     *
+     * @param other The other timeline to merge from
+     */
     public void merge(final Timeline other) {
-        setName(other.getName());
-        setStart(other.getStart());
-        setEnd(other.getEnd());
-        List<Long> otherIds = other.getActivities().stream().map(Activity::getId).toList();
-        activities.removeIf(a -> !otherIds.contains(a.getId()));
+
+        if (other.getName() != null) {
+            setName(other.getName());
+        }
+        if (other.getStart() != null && other.getStart().isBefore(this.getStart())) {
+            setStart(other.getStart());
+        }
+        if (other.getEnd() != null && other.getEnd().isAfter(this.getEnd())) {
+            setEnd(other.getEnd());
+        }
+        other.getActivities().forEach(this::addActivity);
+
+//        List<Long> otherIds = other.getActivities().stream().map(Activity::getId).toList();
+//        activities.removeIf(a -> !otherIds.contains(a.getId()));
     }
 
     private void adjustStart(final List<LocalDateTime> dates) {
