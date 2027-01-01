@@ -1,20 +1,23 @@
 package com.github.markash.threesixty.assessment.audit;
 
-import java.util.Optional;
-
-import org.springframework.data.domain.AuditorAware;
-import org.springframework.lang.NonNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
-public class AuditorAwareImpl implements AuditorAware<String> {
+import java.util.Optional;
 
-    @NonNull
-    @Override
+/**
+ * Supplies the name of the authenticated user for the audit fields written by the repositories.
+ * Replaces the Spring Data JPA {@code AuditorAware} bean, which has no DynamoDB equivalent.
+ */
+@Component
+public class SecurityContextAuditor {
+
     public Optional<String> getCurrentAuditor() {
         return Optional.ofNullable(SecurityContextHolder.getContext())
                 .map(SecurityContext::getAuthentication)
+                .filter(Authentication::isAuthenticated)
                 .map(Authentication::getName);
     }
 }

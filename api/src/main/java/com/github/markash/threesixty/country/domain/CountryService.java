@@ -1,20 +1,23 @@
 package com.github.markash.threesixty.country.domain;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.Comparator;
+import java.util.List;
 
 @Service
 public class CountryService {
 
-	private final CountryRepository repository;
+    private final CountryRepository repository;
 
-	public CountryService(final CountryRepository repository) {
-		this.repository = repository;
-	}
+    public CountryService(final CountryRepository repository) {
+        this.repository = repository;
+    }
 
-	public Page<Country> findCountries(Pageable pageable) {
-		return repository.findAll(pageable);
-	}
-
+    /** All countries ordered by common name. */
+    public List<Country> findCountries() {
+        return repository.findAll().stream()
+                .sorted(Comparator.comparing(Country::getCommonName, Comparator.nullsLast(String::compareTo)))
+                .toList();
+    }
 }

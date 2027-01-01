@@ -1,27 +1,41 @@
 package com.github.markash.threesixty.assessment.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Transient;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbIgnore;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
+@DynamoDbBean
 public class Milestone extends Activity {
 
-    @Column(name = "due_date")
     private LocalDateTime dueDateTime;
+
+    public Milestone() {
+        super(ActivityTypes.MILESTONE);
+    }
+
+    public Milestone(final String dueDateTime) {
+        super(ActivityTypes.MILESTONE);
+        
+        if (dueDateTime != null && dueDateTime.contains("T")) {
+            this.dueDateTime = LocalDateTime.parse(dueDateTime);
+        } else {
+            this.dueDateTime = LocalDate.parse(dueDateTime).atStartOfDay();
+        }
+    }
 
     public LocalDateTime getDueDateTime() { return dueDateTime; }
     public void setDueDateTime(LocalDateTime dueDateTime) { this.dueDateTime = dueDateTime; }
-    public void setDueDateTime(LocalDate dueDateTime) { this.dueDateTime = dueDateTime.atStartOfDay(); }
 
-    @Transient
+    /** Convenience setter: the milestone is due at the start of the given day. */
+    public void setDueDate(LocalDate dueDate) { this.dueDateTime = dueDate.atStartOfDay(); }
+
+    @DynamoDbIgnore
     @Override
     public List<LocalDateTime> getTimelineDates() {
-        return getDueDateTime() != null ? List.of(getDueDateTime()) : new ArrayList<>();
+        return dueDateTime != null ? List.of(dueDateTime) : new ArrayList<>();
     }
 }
