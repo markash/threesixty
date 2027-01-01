@@ -19,19 +19,20 @@ threesixty:
   tracking:
     code: ${GOOGLE_TAG_CODE:}
     url: www.threesixty.co.za
+  dynamodb:
+    # Blank region uses the AWS SDK default chain (AWS_REGION, profile, instance metadata).
+    region: ${AWS_REGION:}
+    # Set to http://localhost:8000 to use DynamoDB Local.
+    endpoint: ${DYNAMODB_ENDPOINT:}
+    # Prefix per environment, e.g. "dev-" gives table dev-Timeline.
+    table-prefix: ${DYNAMODB_TABLE_PREFIX:}
 
 logging:
   level:
     org.springframework.web: INFO
-    org.springframework.data: INFO
+
 
 spring:
-  jpa:
-    defer-datasource-initialization: true
-    show-sql: false
-    properties:
-      hibernate:
-        format_sql: true
   security:
     oauth2:
       client:

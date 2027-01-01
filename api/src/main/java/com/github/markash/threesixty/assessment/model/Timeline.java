@@ -1,14 +1,12 @@
 package com.github.markash.threesixty.assessment.model;
 
-import jakarta.persistence.*;
-import org.springframework.data.annotation.CreatedBy;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedBy;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.AbstractPersistable;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import org.springframework.lang.NonNull;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -16,49 +14,38 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * A timeline for activities.
+ * A timeline for activities. Stored as one DynamoDB item; its activities are embedded in the item.
+ *
  * @author Mark P Ashworth
  */
-@Entity
-@EntityListeners(AuditingEntityListener.class)
-public class Timeline extends AbstractPersistable<Long> {
+@DynamoDbBean
+public class Timeline {
+
+    public static final String TABLE = "Timeline";
+    public static final String NAME_INDEX = "name-index";
 
     public static final String FIELD_ID = "id";
     public static final String FIELD_START = "start";
     public static final String FIELD_END = "end";
     public static final String FIELD_ACTIVE = "active";
 
-    @Column(name = "name", nullable = false, unique = true)
+    private String id;
     private String name;
-
-    @Column(name = "start_date")
     private LocalDate start;
-
-    @Column(name = "end_date")
     private LocalDate end;
-
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "TIMELINE_ID")
     private final List<Activity> activities = new ArrayList<>();
-
     private boolean active = true;
 
-    @CreatedBy
-    @Column(name = "created_by", updatable = false)
     private String createdBy;
-
-    @CreatedDate
-    @Column(name = "created_date", updatable = false)
-    private LocalDateTime createdDate;
-
-    @LastModifiedBy
-    @Column(name = "last_modified_by")
+    private Instant createdDate;
     private String lastModifiedBy;
+    private Instant lastModifiedDate;
 
-    @LastModifiedDate
-    @Column(name = "last_modified_date")
-    private LocalDateTime lastModifiedDate;
+    @DynamoDbPartitionKey
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
+    @DynamoDbSecondaryPartitionKey(indexNames = NAME_INDEX)
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
@@ -71,48 +58,58 @@ public class Timeline extends AbstractPersistable<Long> {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 
-    public Optional<String> getCreatedBy() { return Optional.ofNullable(createdBy); }
-    public Optional<LocalDateTime> getCreatedDate() { return Optional.ofNullable(createdDate); }
-    public Optional<String> getLastModifiedBy() { return Optional.ofNullable(lastModifiedBy); }
-    public Optional<LocalDateTime> getLastModifiedDate() { return Optional.ofNullable(lastModifiedDate); }
+    public String getCreatedBy() { return createdBy; }
+    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+
+    public Instant getCreatedDate() { return createdDate; }
+    public void setCreatedDate(Instant createdDate) { this.createdDate = createdDate; }
+
+    public String getLastModifiedBy() { return lastModifiedBy; }
+    public void setLastModifiedBy(String lastModifiedBy) { this.lastModifiedBy = lastModifiedBy; }
+
+    public Instant getLastModifiedDate() { return lastModifiedDate; }
+    public void setLastModifiedDate(Instant lastModifiedDate) { this.lastModifiedDate = lastModifiedDate; }
 
     @NonNull
+    @DynamoDbConvertedBy(ActivityListConverter.class)
     public List<Activity> getActivities() {
         return Collections.unmodifiableList(activities);
     }
 
     public void setActivities(List<Activity> activities) {
         this.activities.clear();
-        this.activities.addAll(activities);
+        if (activities != null) {
+            this.activities.addAll(activities);
+        }
     }
 
     public void addActivity(@NonNull final Activity activity) {
+        if (activity.getId() == null) {
+            activity.setId(UUID.randomUUID().toString());
+        }
         activities.add(activity);
         adjustStart(activity.getTimelineDates());
         adjustEnd(activity.getTimelineDates());
     }
 
     /**
-     * Merge two timelines into a single timeline, where the start is the lesser of both start dates, and the end date
-     * is the greater of the end dates.
-     *
-     * @param other The other timeline to merge from
+     * Records who changed the timeline and when. The creation fields are only set on the first save.
      */
+    public void audit(final String auditor, final Instant now) {
+        if (createdDate == null) {
+            createdBy = auditor;
+            createdDate = now;
+        }
+        lastModifiedBy = auditor;
+        lastModifiedDate = now;
+    }
+
     public void merge(final Timeline other) {
-
-        if (other.getName() != null) {
-            setName(other.getName());
-        }
-        if (other.getStart() != null && other.getStart().isBefore(this.getStart())) {
-            setStart(other.getStart());
-        }
-        if (other.getEnd() != null && other.getEnd().isAfter(this.getEnd())) {
-            setEnd(other.getEnd());
-        }
-        other.getActivities().forEach(this::addActivity);
-
-//        List<Long> otherIds = other.getActivities().stream().map(Activity::getId).toList();
-//        activities.removeIf(a -> !otherIds.contains(a.getId()));
+        setName(other.getName());
+        setStart(other.getStart());
+        setEnd(other.getEnd());
+        List<String> otherIds = other.getActivities().stream().map(Activity::getId).toList();
+        activities.removeIf(a -> !otherIds.contains(a.getId()));
     }
 
     private void adjustStart(final List<LocalDateTime> dates) {
@@ -131,7 +128,7 @@ public class Timeline extends AbstractPersistable<Long> {
                 : new ArrayList<>(dates);
         candidates.stream()
                 .map(LocalDateTime::toLocalDate)
-                .min(Collections.reverseOrder(LocalDate::compareTo))
+                .max(LocalDate::compareTo)
                 .ifPresent(this::setEnd);
     }
 
